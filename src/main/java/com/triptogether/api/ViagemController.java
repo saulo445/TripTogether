@@ -14,7 +14,8 @@ public class ViagemController {
     public List<Viagem> listarViagens() {
         return List.of(
                 new Viagem(1L, "Rio de Janeiro", "Ana"),
-                new Viagem(2L, "Curitiba", "Marina")
+                new Viagem(2L, "Curitiba", "Marina"),
+                new Viagem(3L, "Florianópolis", "Nathiely")
         );
     }
 }
