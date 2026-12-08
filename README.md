@@ -17,9 +17,9 @@ O endpoint `GET /api/viagens` retorna duas viagens de exemplo em JSON. Os dados 
 ## Como as pastas estão organizadas
 
 - `src/main/java`: código Java da aplicação.
-- `src/main/resources`: configurações e recursos (vamos usar depois).
-- `src/test/java`: testes (vamos conhecer mais adiante).
+- `src/main/resources`: configurações e recursos da aplicação.
 - `pom.xml`: dependências e configuração do Maven.
+- Mais adiante, criaremos `src/test/java` para aprender testes.
 
 ## Primeiro exercício
 
