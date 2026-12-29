@@ -2,19 +2,19 @@ const STORAGE_KEY = "triptogether_state_v1";
 const THEME_KEY = "triptogether_theme_v1";
 
 const SCENE_COLORS = {
-  coast: "#14b8a6",
-  sunset: "#fb7185",
-  forest: "#10b981",
-  aurora: "#8b5cf6",
+  coast: "#34d399",
+  sunset: "#fbbf24",
+  forest: "#4ade80",
+  aurora: "#2dd4bf",
 };
 
 const AVATAR_PALETTE = [
-  "linear-gradient(135deg, #14b8a6, #0284c7)",
-  "linear-gradient(135deg, #f43f5e, #fb923c)",
-  "linear-gradient(135deg, #8b5cf6, #ec4899)",
-  "linear-gradient(135deg, #10b981, #059669)",
-  "linear-gradient(135deg, #3b82f6, #6366f1)",
-  "linear-gradient(135deg, #eab308, #f97316)",
+  "linear-gradient(135deg, #10b981, #047857)",
+  "linear-gradient(135deg, #34d399, #0d9488)",
+  "linear-gradient(135deg, #22c55e, #15803d)",
+  "linear-gradient(135deg, #14b8a6, #0f766e)",
+  "linear-gradient(135deg, #84cc16, #16a34a)",
+  "linear-gradient(135deg, #f59e0b, #059669)",
 ];
 
 function uid(prefix = "id") {
