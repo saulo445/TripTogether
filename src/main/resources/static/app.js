@@ -599,6 +599,7 @@ function renderHero(trip) {
         `<option value="${escapeHtml(name)}" ${name === state.activeTraveler ? "selected" : ""}>${escapeHtml(name)}</option>`,
     )
     .join("");
+  renderTravelerDropdown(trip);
 
   const memberOptions = trip.members
     .map((m) => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`)
@@ -606,6 +607,7 @@ function renderHero(trip) {
   document.getElementById("expensePaidBy").innerHTML = memberOptions;
   document.getElementById("expensePaidBy").value = state.activeTraveler;
   document.getElementById("checkAssignee").innerHTML = `<option value="Todos">Todos</option>${memberOptions}`;
+  syncAllCustomSelects();
 
   const totalSpent = trip.expenses.reduce((s, e) => s + Number(e.amount || 0), 0);
   const checkTotal = trip.checklist.length;
@@ -632,6 +634,7 @@ function renderItinerary(trip) {
     { length: daysCount },
     (_, i) => `<option value="${i + 1}" ${i + 1 === state.activeDay ? "selected" : ""}>Dia ${i + 1}</option>`,
   ).join("");
+  syncAllCustomSelects();
 
   const items = trip.itinerary
     .filter((a) => Number(a.day) === state.activeDay)
@@ -874,11 +877,124 @@ function render() {
   renderChecklist(trip);
 }
 
+function closeAllDropdowns(except = null) {
+  document.querySelectorAll(".glass-dropdown").forEach((dd) => {
+    if (dd === except) return;
+    const trigger = dd.querySelector(".dropdown-trigger");
+    const menu = dd.querySelector(".dropdown-menu");
+    if (trigger) trigger.setAttribute("aria-expanded", "false");
+    if (menu) menu.hidden = true;
+  });
+}
+
+function renderTravelerDropdown(trip) {
+  const avatarEl = document.getElementById("travelerTriggerAvatar");
+  const labelEl = document.getElementById("travelerTriggerLabel");
+  const menuEl = document.getElementById("travelerMenu");
+  if (!avatarEl || !labelEl || !menuEl) return;
+
+  avatarEl.textContent = initials(state.activeTraveler);
+  avatarEl.style.background = avatarColor(state.activeTraveler);
+  labelEl.textContent = state.activeTraveler;
+
+  menuEl.innerHTML = trip.members
+    .map((name) => {
+      const selected = name === state.activeTraveler;
+      return `
+        <button class="dropdown-option ${selected ? "selected" : ""}" type="button" role="option" aria-selected="${selected}" data-pick-traveler="${escapeHtml(name)}">
+          <span class="dropdown-option-left">
+            <span class="mini-dot-avatar" style="background:${avatarColor(name)}">${escapeHtml(initials(name))}</span>
+            <span>${escapeHtml(name)}</span>
+          </span>
+          <svg class="ic opt-check"><use href="#ic-check"/></svg>
+        </button>
+      `;
+    })
+    .join("");
+}
+
+function initCustomSelects() {
+  document.querySelectorAll("select.glass-select").forEach((select) => {
+    if (select.dataset.glassEnhanced) return;
+    select.dataset.glassEnhanced = "1";
+    select.classList.add("sr-select");
+    select.tabIndex = -1;
+    select.setAttribute("aria-hidden", "true");
+
+    const wrapper = document.createElement("div");
+    wrapper.className = "glass-dropdown full";
+    wrapper.dataset.forSelect = select.id;
+
+    const trigger = document.createElement("button");
+    trigger.type = "button";
+    trigger.className = "dropdown-trigger";
+    trigger.setAttribute("aria-haspopup", "listbox");
+    trigger.setAttribute("aria-expanded", "false");
+    trigger.innerHTML = `<span class="dd-label"></span><svg class="ic chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`;
+
+    const menu = document.createElement("div");
+    menu.className = "dropdown-menu";
+    menu.setAttribute("role", "listbox");
+    menu.hidden = true;
+
+    select.parentNode.insertBefore(wrapper, select);
+    wrapper.appendChild(trigger);
+    wrapper.appendChild(menu);
+
+    trigger.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const willOpen = menu.hidden;
+      closeAllDropdowns(wrapper);
+      menu.hidden = !willOpen;
+      trigger.setAttribute("aria-expanded", String(willOpen));
+    });
+
+    menu.addEventListener("click", (e) => {
+      const opt = e.target.closest("[data-opt-val]");
+      if (!opt) return;
+      select.value = opt.dataset.optVal;
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+      syncCustomSelect(select);
+      closeAllDropdowns();
+    });
+  });
+}
+
+function syncCustomSelect(select) {
+  if (!select || !select.id) return;
+  const wrapper = document.querySelector(`.glass-dropdown[data-for-select="${select.id}"]`);
+  if (!wrapper) return;
+  const label = wrapper.querySelector(".dd-label");
+  const menu = wrapper.querySelector(".dropdown-menu");
+  const opts = [...select.options];
+  const current = opts.find((o) => o.value === select.value) || opts[0];
+  label.textContent = current ? current.textContent : "";
+
+  menu.innerHTML = opts
+    .map((o) => {
+      const selected = o.value === select.value;
+      return `
+        <button class="dropdown-option ${selected ? "selected" : ""}" type="button" role="option" aria-selected="${selected}" data-opt-val="${escapeHtml(o.value)}">
+          <span>${escapeHtml(o.textContent)}</span>
+          <svg class="ic opt-check"><use href="#ic-check"/></svg>
+        </button>
+      `;
+    })
+    .join("");
+}
+
+function syncAllCustomSelects() {
+  document.querySelectorAll("select.glass-select").forEach(syncCustomSelect);
+}
+
 function openModal(id) {
+  closeAllDropdowns();
+  syncAllCustomSelects();
   document.getElementById(id).hidden = false;
 }
 
 function closeAllModals() {
+  closeAllDropdowns();
   document.querySelectorAll(".modal-backdrop").forEach((m) => {
     m.hidden = true;
   });
@@ -926,6 +1042,30 @@ function bindEvents() {
     state.activeDay = 1;
     saveState();
     render();
+  });
+
+  document.getElementById("travelerTrigger").addEventListener("click", (e) => {
+    e.stopPropagation();
+    const dd = document.getElementById("travelerDropdown");
+    const menu = document.getElementById("travelerMenu");
+    const trigger = document.getElementById("travelerTrigger");
+    const willOpen = menu.hidden;
+    closeAllDropdowns(dd);
+    menu.hidden = !willOpen;
+    trigger.setAttribute("aria-expanded", String(willOpen));
+  });
+
+  document.getElementById("travelerMenu").addEventListener("click", (e) => {
+    const opt = e.target.closest("[data-pick-traveler]");
+    if (!opt) return;
+    state.activeTraveler = opt.dataset.pickTraveler;
+    closeAllDropdowns();
+    saveState();
+    render();
+  });
+
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest(".glass-dropdown")) closeAllDropdowns();
   });
 
   document.getElementById("activeTraveler").addEventListener("change", (e) => {
@@ -1209,7 +1349,10 @@ function bindEvents() {
   });
 
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") closeAllModals();
+    if (e.key === "Escape") {
+      closeAllDropdowns();
+      closeAllModals();
+    }
   });
 
   // Save new or edited trip
@@ -1386,6 +1529,7 @@ function bindEvents() {
 }
 
 initTheme();
+initCustomSelects();
 checkIncomingSharedTrip();
 bindEvents();
 render();

@@ -112,8 +112,16 @@
           <div class="travelers-strip">
             <div id="avatarStack" class="avatar-stack"></div>
             <div class="active-user-wrap">
-              <label for="activeTraveler">Planejando como</label>
-              <select id="activeTraveler" class="glass-select compact"></select>
+              <span>Planejando como</span>
+              <div class="glass-dropdown" id="travelerDropdown">
+                <button id="travelerTrigger" class="dropdown-trigger pill" type="button" aria-haspopup="listbox" aria-expanded="false">
+                  <span id="travelerTriggerAvatar" class="mini-dot-avatar"></span>
+                  <span id="travelerTriggerLabel">Saulo</span>
+                  <svg class="ic chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                </button>
+                <div id="travelerMenu" class="dropdown-menu" role="listbox" hidden></div>
+              </div>
+              <select id="activeTraveler" class="sr-select" aria-hidden="true" tabindex="-1"></select>
             </div>
           </div>
 
