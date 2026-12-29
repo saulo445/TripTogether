@@ -1,11 +1,12 @@
 const STORAGE_KEY = "triptogether_state_v1";
-const THEME_KEY = "triptogether_theme_v1";
+const THEME_KEY = "triptogether_theme_v2";
+const MAX_IMPORT_CHARS = 100_000;
 
 const SCENE_COLORS = {
-  coast: "#34d399",
-  sunset: "#fbbf24",
-  forest: "#4ade80",
-  aurora: "#2dd4bf",
+  coast: "#10b981",
+  forest: "#16a34a",
+  sunset: "#0f766e",
+  aurora: "#14b8a6",
 };
 
 const AVATAR_PALETTE = [
@@ -14,7 +15,7 @@ const AVATAR_PALETTE = [
   "linear-gradient(135deg, #22c55e, #15803d)",
   "linear-gradient(135deg, #14b8a6, #0f766e)",
   "linear-gradient(135deg, #84cc16, #16a34a)",
-  "linear-gradient(135deg, #f59e0b, #059669)",
+  "linear-gradient(135deg, #059669, #065f46)",
 ];
 
 function uid(prefix = "id") {
@@ -31,10 +32,11 @@ function escapeHtml(str) {
 }
 
 function formatBRL(value) {
-  return Number(value || 0).toLocaleString("pt-BR", {
+  const num = Number(value || 0);
+  return num.toLocaleString("pt-BR", {
     style: "currency",
     currency: "BRL",
-    maximumFractionDigits: value % 1 === 0 ? 0 : 2,
+    maximumFractionDigits: num % 1 === 0 ? 0 : 2,
   });
 }
 
@@ -84,6 +86,76 @@ function addDaysISO(offsetDays) {
   const d = new Date();
   d.setDate(d.getDate() + offsetDays);
   return d.toISOString().slice(0, 10);
+}
+
+function isValidDateISO(str) {
+  return typeof str === "string" && /^\d{4}-\d{2}-\d{2}$/.test(str);
+}
+
+function sanitizeImportedTrip(raw) {
+  if (!raw || typeof raw !== "object") throw new Error("Invalid trip");
+  const destination = String(raw.destination || "").trim().slice(0, 60);
+  const members = Array.isArray(raw.members)
+    ? raw.members.map((m) => String(m || "").trim().slice(0, 32)).filter(Boolean).slice(0, 20)
+    : [];
+  if (!destination || members.length === 0) throw new Error("Missing required fields");
+
+  const startDate = isValidDateISO(raw.startDate) ? raw.startDate : addDaysISO(14);
+  const endDate = isValidDateISO(raw.endDate) && raw.endDate >= startDate ? raw.endDate : startDate;
+  const scene = ["coast", "forest", "sunset", "aurora"].includes(raw.scene) ? raw.scene : "coast";
+
+  return {
+    id: typeof raw.id === "string" && raw.id.length <= 40 ? raw.id : uid("trip"),
+    apiId: typeof raw.apiId === "number" ? raw.apiId : null,
+    destination,
+    subtitle: String(raw.subtitle || "").trim().slice(0, 120),
+    startDate,
+    endDate,
+    budget: Math.max(0, Math.min(1_000_000, Number(raw.budget) || 2000)),
+    scene,
+    members,
+    itinerary: Array.isArray(raw.itinerary)
+      ? raw.itinerary.slice(0, 150).map((a) => ({
+          id: typeof a.id === "string" ? a.id.slice(0, 40) : uid("act"),
+          day: Math.max(1, Math.min(30, Number(a.day) || 1)),
+          time: typeof a.time === "string" && /^\d{2}:\d{2}$/.test(a.time) ? a.time : "10:00",
+          title: String(a.title || "").trim().slice(0, 100),
+          category: String(a.category || "Passeio").slice(0, 30),
+          cost: Math.max(0, Number(a.cost) || 0),
+          note: String(a.note || "").trim().slice(0, 140),
+          author: String(a.author || members[0]).slice(0, 32),
+          done: Boolean(a.done),
+        })).filter((a) => a.title)
+      : [],
+    ideas: Array.isArray(raw.ideas)
+      ? raw.ideas.slice(0, 100).map((i) => ({
+          id: typeof i.id === "string" ? i.id.slice(0, 40) : uid("idea"),
+          title: String(i.title || "").trim().slice(0, 100),
+          category: String(i.category || "Passeio").slice(0, 30),
+          cost: Math.max(0, Number(i.cost) || 0),
+          author: String(i.author || members[0]).slice(0, 32),
+          votes: Array.isArray(i.votes) ? i.votes.map((v) => String(v).slice(0, 32)).slice(0, 30) : [],
+        })).filter((i) => i.title)
+      : [],
+    expenses: Array.isArray(raw.expenses)
+      ? raw.expenses.slice(0, 200).map((e) => ({
+          id: typeof e.id === "string" ? e.id.slice(0, 40) : uid("exp"),
+          title: String(e.title || "").trim().slice(0, 90),
+          category: String(e.category || "Outros").slice(0, 30),
+          amount: Math.max(0, Number(e.amount) || 0),
+          paidBy: String(e.paidBy || members[0]).slice(0, 32),
+        })).filter((e) => e.title && e.amount > 0)
+      : [],
+    checklist: Array.isArray(raw.checklist)
+      ? raw.checklist.slice(0, 150).map((c) => ({
+          id: typeof c.id === "string" ? c.id.slice(0, 40) : uid("chk"),
+          group: String(c.group || "Mala").slice(0, 30),
+          title: String(c.title || "").trim().slice(0, 100),
+          assignee: String(c.assignee || "Todos").slice(0, 32),
+          done: Boolean(c.done),
+        })).filter((c) => c.title)
+      : [],
+  };
 }
 
 function createDefaultTrips() {
@@ -182,27 +254,9 @@ function createDefaultTrips() {
         },
       ],
       expenses: [
-        {
-          id: uid("exp"),
-          title: "Airbnb 3 diárias · Lagoa",
-          category: "Hospedagem",
-          amount: 1260,
-          paidBy: "Saulo",
-        },
-        {
-          id: uid("exp"),
-          title: "Aluguel de carro + seguro",
-          category: "Transporte",
-          amount: 640,
-          paidBy: "Nathiely",
-        },
-        {
-          id: uid("exp"),
-          title: "Reserva barco Ilha do Campeche",
-          category: "Passeios",
-          amount: 360,
-          paidBy: "Saulo",
-        },
+        { id: uid("exp"), title: "Airbnb 3 diárias · Lagoa", category: "Hospedagem", amount: 1260, paidBy: "Saulo" },
+        { id: uid("exp"), title: "Aluguel de carro + seguro", category: "Transporte", amount: 640, paidBy: "Nathiely" },
+        { id: uid("exp"), title: "Reserva barco Ilha do Campeche", category: "Passeios", amount: 360, paidBy: "Saulo" },
       ],
       checklist: [
         { id: uid("chk"), group: "Reservas", title: "Confirmar check-in do Airbnb", assignee: "Saulo", done: true },
@@ -223,55 +277,15 @@ function createDefaultTrips() {
       scene: "sunset",
       members: ["Ana", "Saulo", "Nathiely"],
       itinerary: [
-        {
-          id: uid("act"),
-          day: 1,
-          time: "16:30",
-          title: "Pôr do sol na Pedra do Arpoador",
-          category: "Passeio",
-          cost: 0,
-          note: "Clássico do primeiro dia",
-          author: "Ana",
-          done: false,
-        },
-        {
-          id: uid("act"),
-          day: 2,
-          time: "08:30",
-          title: "Cristo Redentor pelo trem do Corcovado",
-          category: "Passeio",
-          cost: 360,
-          note: "Ir cedo para evitar fila e nuvens",
-          author: "Ana",
-          done: false,
-        },
+        { id: uid("act"), day: 1, time: "16:30", title: "Pôr do sol na Pedra do Arpoador", category: "Passeio", cost: 0, note: "Clássico do primeiro dia", author: "Ana", done: false },
+        { id: uid("act"), day: 2, time: "08:30", title: "Cristo Redentor pelo trem do Corcovado", category: "Passeio", cost: 360, note: "Ir cedo para evitar fila e nuvens", author: "Ana", done: false },
       ],
       ideas: [
-        {
-          id: uid("idea"),
-          title: "Bondinho do Pão de Açúcar no fim da tarde",
-          category: "Passeio",
-          cost: 540,
-          author: "Ana",
-          votes: ["Ana", "Saulo"],
-        },
-        {
-          id: uid("idea"),
-          title: "Café da manhã no Parque Lage",
-          category: "Gastronomia",
-          cost: 180,
-          author: "Nathiely",
-          votes: ["Nathiely", "Ana"],
-        },
+        { id: uid("idea"), title: "Bondinho do Pão de Açúcar no fim da tarde", category: "Passeio", cost: 540, author: "Ana", votes: ["Ana", "Saulo"] },
+        { id: uid("idea"), title: "Café da manhã no Parque Lage", category: "Gastronomia", cost: 180, author: "Nathiely", votes: ["Nathiely", "Ana"] },
       ],
       expenses: [
-        {
-          id: uid("exp"),
-          title: "Hospedagem em Botafogo (2 noites)",
-          category: "Hospedagem",
-          amount: 1080,
-          paidBy: "Ana",
-        },
+        { id: uid("exp"), title: "Hospedagem em Botafogo (2 noites)", category: "Hospedagem", amount: 1080, paidBy: "Ana" },
       ],
       checklist: [
         { id: uid("chk"), group: "Reservas", title: "Comprar ingresso do Corcovado online", assignee: "Ana", done: false },
@@ -289,47 +303,14 @@ function createDefaultTrips() {
       scene: "forest",
       members: ["Marina", "Saulo"],
       itinerary: [
-        {
-          id: uid("act"),
-          day: 1,
-          time: "10:00",
-          title: "Jardim Botânico + café no centro histórico",
-          category: "Passeio",
-          cost: 70,
-          note: "Aproveitar a luz da manhã para fotos",
-          author: "Marina",
-          done: false,
-        },
-        {
-          id: uid("act"),
-          day: 2,
-          time: "08:15",
-          title: "Passeio de trem para Morretes + barreado",
-          category: "Gastronomia",
-          cost: 420,
-          note: "Lado esquerdo do trem tem a melhor vista",
-          author: "Marina",
-          done: false,
-        },
+        { id: uid("act"), day: 1, time: "10:00", title: "Jardim Botânico + café no centro histórico", category: "Passeio", cost: 70, note: "Aproveitar a luz da manhã para fotos", author: "Marina", done: false },
+        { id: uid("act"), day: 2, time: "08:15", title: "Passeio de trem para Morretes + barreado", category: "Gastronomia", cost: 420, note: "Lado esquerdo do trem tem a melhor vista", author: "Marina", done: false },
       ],
       ideas: [
-        {
-          id: uid("idea"),
-          title: "Museu Oscar Niemeyer (Museu do Olho)",
-          category: "Passeio",
-          cost: 60,
-          author: "Marina",
-          votes: ["Marina", "Saulo"],
-        },
+        { id: uid("idea"), title: "Museu Oscar Niemeyer (Museu do Olho)", category: "Passeio", cost: 60, author: "Marina", votes: ["Marina", "Saulo"] },
       ],
       expenses: [
-        {
-          id: uid("exp"),
-          title: "Passagens do trem Serra Verde",
-          category: "Transporte",
-          amount: 340,
-          paidBy: "Marina",
-        },
+        { id: uid("exp"), title: "Passagens do trem Serra Verde", category: "Transporte", amount: 340, paidBy: "Marina" },
       ],
       checklist: [
         { id: uid("chk"), group: "Mala", title: "Jaqueta corta-vento e guarda-chuva", assignee: "Marina", done: false },
@@ -399,6 +380,9 @@ function encodeSharePayload(trip) {
 }
 
 function decodeSharePayload(encoded) {
+  if (!encoded || encoded.length > MAX_IMPORT_CHARS) {
+    throw new Error("Payload too large");
+  }
   const pad = "=".repeat((4 - (encoded.length % 4)) % 4);
   const b64 = encoded.replace(/-/g, "+").replace(/_/g, "/") + pad;
   const bin = atob(b64);
@@ -410,31 +394,34 @@ function checkIncomingSharedTrip() {
   const hash = window.location.hash || "";
   if (!hash.startsWith("#trip=")) return;
   try {
-    const payload = decodeSharePayload(hash.slice(6));
-    if (!payload || !payload.destination || !Array.isArray(payload.members)) return;
-    const imported = {
-      ...payload,
-      id: payload.id || uid("trip"),
-    };
+    const raw = decodeSharePayload(hash.slice(6));
+    const imported = sanitizeImportedTrip(raw);
     const idx = state.trips.findIndex((t) => t.id === imported.id);
-    if (idx >= 0) {
-      state.trips[idx] = imported;
-    } else {
-      state.trips.unshift(imported);
-    }
+    if (idx >= 0) state.trips[idx] = imported;
+    else state.trips.unshift(imported);
     state.activeTripId = imported.id;
-    state.activeTraveler = imported.members[0] || "Viajante";
+    state.activeTraveler = imported.members[0];
     saveState();
     history.replaceState(null, "", window.location.pathname + window.location.search);
     showToast(`Viagem "${imported.destination}" carregada pelo link!`);
   } catch {
-    showToast("Não foi possível ler o link compartilhado.");
+    showToast("Link compartilhado inválido ou muito grande.");
   }
 }
 
 async function syncWithSpringBootApi() {
   const btn = document.getElementById("apiStatusBtn");
   const label = document.getElementById("apiLabel");
+
+  // Only query /api/viagens when running locally alongside Spring Boot (avoids 404 noise on static Vercel)
+  const isLocal = ["localhost", "127.0.0.1"].includes(window.location.hostname);
+  if (!isLocal) {
+    apiConnected = false;
+    btn.classList.remove("online");
+    label.textContent = "Salvo no navegador";
+    return;
+  }
+
   try {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 1800);
@@ -460,13 +447,13 @@ async function syncWithSpringBootApi() {
         state.trips.push({
           id: uid("trip"),
           apiId: item.id ?? null,
-          destination: String(item.destino),
+          destination: String(item.destino).slice(0, 60),
           subtitle: "Importada automaticamente da API Spring Boot.",
           startDate: addDaysISO(30),
           endDate: addDaysISO(33),
           budget: 2500,
-          scene: "aurora",
-          members: item.viajante ? [String(item.viajante), "Saulo"] : ["Saulo"],
+          scene: "coast",
+          members: item.viajante ? [String(item.viajante).slice(0, 32), "Saulo"] : ["Saulo"],
           itinerary: [],
           ideas: [],
           expenses: [],
@@ -487,7 +474,7 @@ async function syncWithSpringBootApi() {
   } catch {
     apiConnected = false;
     btn.classList.remove("online");
-    label.textContent = "Modo web · Salvo no navegador";
+    label.textContent = "Salvo no navegador";
   }
 }
 
@@ -529,6 +516,28 @@ function calculateSettlements(trip) {
   return { total, share, transfers };
 }
 
+function buildWhatsAppSummary(trip, day) {
+  const items = trip.itinerary
+    .filter((a) => Number(a.day) === day)
+    .sort((a, b) => String(a.time).localeCompare(String(b.time)));
+
+  const lines = [
+    `*${trip.destination} — Dia ${day}* (${formatDateRange(trip.startDate, trip.endDate)})`,
+    "",
+  ];
+  if (items.length === 0) {
+    lines.push("Sem paradas planejadas para este dia ainda.");
+  } else {
+    for (const item of items) {
+      const check = item.done ? "✅" : "•";
+      const cost = Number(item.cost) > 0 ? ` (${formatBRL(item.cost)})` : "";
+      lines.push(`${check} *${item.time}* — ${item.title}${cost}`);
+      if (item.note) lines.push(`   _${item.note}_`);
+    }
+  }
+  return lines.join("\n");
+}
+
 let toastTimer;
 function showToast(message) {
   const el = document.getElementById("toast");
@@ -548,7 +557,7 @@ function renderSidebar() {
         <button class="trip-item ${active}" type="button" data-select-trip="${escapeHtml(trip.id)}">
           <div class="trip-item-top">
             <strong>${escapeHtml(trip.destination)}</strong>
-            <span class="scene-dot" style="background:${dotColor};box-shadow:0 0 12px ${dotColor}"></span>
+            <span class="scene-dot" style="background:${dotColor}"></span>
           </div>
           <div class="trip-item-meta">
             <span>${formatDateRange(trip.startDate, trip.endDate)}</span>
@@ -591,7 +600,6 @@ function renderHero(trip) {
     )
     .join("");
 
-  // Populate dependent member selects
   const memberOptions = trip.members
     .map((m) => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`)
     .join("");
@@ -640,8 +648,10 @@ function renderItinerary(trip) {
   }
 
   list.innerHTML = items
-    .map(
-      (item) => `
+    .map((item) => {
+      const mapsQuery = encodeURIComponent(`${item.title}, ${trip.destination}`);
+      const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${mapsQuery}`;
+      return `
       <article class="glass-panel activity-card ${item.done ? "done" : ""}">
         <button class="check-circle ${item.done ? "checked" : ""}" type="button" data-toggle-act="${escapeHtml(item.id)}" aria-label="Marcar como concluído">
           <svg class="ic"><use href="#ic-check"/></svg>
@@ -657,13 +667,19 @@ function renderItinerary(trip) {
         </div>
         <div class="act-right">
           ${Number(item.cost) > 0 ? `<span class="price-tag">${formatBRL(item.cost)}</span>` : ""}
-          <button class="ghost-del" type="button" data-del-act="${escapeHtml(item.id)}" aria-label="Remover parada">
+          <a class="ghost-icon" href="${mapsUrl}" target="_blank" rel="noopener noreferrer" title="Abrir no Google Maps" aria-label="Abrir no Google Maps">
+            <svg class="ic"><use href="#ic-pin"/></svg>
+          </a>
+          <button class="ghost-icon" type="button" data-edit-act="${escapeHtml(item.id)}" title="Editar parada" aria-label="Editar parada">
+            <svg class="ic"><use href="#ic-edit"/></svg>
+          </button>
+          <button class="ghost-icon ghost-del" type="button" data-del-act="${escapeHtml(item.id)}" title="Remover parada" aria-label="Remover parada">
             <svg class="ic"><use href="#ic-trash"/></svg>
           </button>
         </div>
       </article>
-    `,
-    )
+    `;
+    })
     .join("");
 }
 
@@ -686,10 +702,8 @@ function renderVotes(trip) {
       return `
         <article class="glass-panel idea-card">
           <div class="idea-top">
-            <div>
-              <span class="glass-chip">${escapeHtml(idea.category)}</span>
-            </div>
-            <button class="ghost-del" type="button" data-del-idea="${escapeHtml(idea.id)}" aria-label="Excluir sugestão">
+            <span class="glass-chip">${escapeHtml(idea.category)}</span>
+            <button class="ghost-icon ghost-del" type="button" data-del-idea="${escapeHtml(idea.id)}" aria-label="Excluir sugestão">
               <svg class="ic"><use href="#ic-trash"/></svg>
             </button>
           </div>
@@ -759,7 +773,7 @@ function renderBudget(trip) {
         </div>
         <div class="expense-right">
           <strong>${formatBRL(exp.amount)}</strong>
-          <button class="ghost-del" type="button" data-del-exp="${escapeHtml(exp.id)}" aria-label="Excluir despesa">
+          <button class="ghost-icon ghost-del" type="button" data-del-exp="${escapeHtml(exp.id)}" aria-label="Excluir despesa">
             <svg class="ic"><use href="#ic-trash"/></svg>
           </button>
         </div>
@@ -801,7 +815,7 @@ function renderChecklist(trip) {
                 </button>
                 <span>${escapeHtml(item.title)}</span>
                 <em class="assignee">${escapeHtml(item.assignee)}</em>
-                <button class="ghost-del" type="button" data-del-chk="${escapeHtml(item.id)}" aria-label="Remover item">
+                <button class="ghost-icon ghost-del" type="button" data-del-chk="${escapeHtml(item.id)}" aria-label="Remover item">
                   <svg class="ic"><use href="#ic-trash"/></svg>
                 </button>
               </div>
@@ -827,7 +841,7 @@ function renderGroupModal(trip) {
         </div>
         ${
           trip.members.length > 1
-            ? `<button class="ghost-del" type="button" data-remove-member="${escapeHtml(name)}" aria-label="Remover participante"><svg class="ic"><use href="#ic-trash"/></svg></button>`
+            ? `<button class="ghost-icon ghost-del" type="button" data-remove-member="${escapeHtml(name)}" aria-label="Remover participante"><svg class="ic"><use href="#ic-trash"/></svg></button>`
             : `<span class="glass-chip">Organizador</span>`
         }
       </div>
@@ -872,29 +886,39 @@ function closeAllModals() {
 
 function initTheme() {
   const saved = localStorage.getItem(THEME_KEY);
-  if (saved === "light" || saved === "dark") {
-    document.documentElement.dataset.theme = saved;
+  document.documentElement.dataset.theme = saved === "dark" ? "dark" : "light";
+}
+
+async function copyText(text, okMsg) {
+  try {
+    await navigator.clipboard.writeText(text);
+    showToast(okMsg);
+  } catch {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    ta.remove();
+    showToast(okMsg);
   }
 }
 
 function bindEvents() {
-  // Theme toggle
   document.getElementById("themeToggle").addEventListener("click", () => {
     const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
     document.documentElement.dataset.theme = next;
     localStorage.setItem(THEME_KEY, next);
   });
 
-  // API status info
   document.getElementById("apiStatusBtn").addEventListener("click", () => {
     if (apiConnected) {
       showToast("Conectado ao backend Java Spring Boot em /api/viagens.");
     } else {
-      showToast("Rodando no navegador. Ao iniciar o Spring Boot local, sincroniza com /api/viagens.");
+      showToast("Dados salvos neste navegador. Em localhost, sincroniza com o Spring Boot.");
     }
   });
 
-  // Sidebar trip selection
   document.getElementById("tripList").addEventListener("click", (e) => {
     const btn = e.target.closest("[data-select-trip]");
     if (!btn) return;
@@ -904,14 +928,12 @@ function bindEvents() {
     render();
   });
 
-  // Active traveler switcher
   document.getElementById("activeTraveler").addEventListener("change", (e) => {
     state.activeTraveler = e.target.value;
     saveState();
     render();
   });
 
-  // Tabs
   document.querySelector(".segmented-glass").addEventListener("click", (e) => {
     const btn = e.target.closest(".seg-btn");
     if (!btn) return;
@@ -919,7 +941,6 @@ function bindEvents() {
     renderTabs();
   });
 
-  // Day selection
   document.getElementById("dayPills").addEventListener("click", (e) => {
     const btn = e.target.closest("[data-select-day]");
     if (!btn) return;
@@ -928,7 +949,12 @@ function bindEvents() {
     renderVotes(getActiveTrip());
   });
 
-  // Itinerary interactions
+  document.getElementById("copyWhatsAppBtn").addEventListener("click", () => {
+    const text = buildWhatsAppSummary(getActiveTrip(), state.activeDay);
+    copyText(text, `Resumo do Dia ${state.activeDay} copiado pro WhatsApp!`);
+  });
+
+  // Itinerary interactions (toggle, edit, delete)
   document.getElementById("itineraryList").addEventListener("click", (e) => {
     const trip = getActiveTrip();
     const toggle = e.target.closest("[data-toggle-act]");
@@ -939,6 +965,22 @@ function bindEvents() {
         saveState();
         renderItinerary(trip);
       }
+      return;
+    }
+    const edit = e.target.closest("[data-edit-act]");
+    if (edit) {
+      const item = trip.itinerary.find((a) => a.id === edit.dataset.editAct);
+      if (!item) return;
+      document.getElementById("actModalTitle").textContent = "Editar parada";
+      document.getElementById("actSubmitBtn").textContent = "Salvar alterações";
+      document.getElementById("actEditId").value = item.id;
+      document.getElementById("actTitle").value = item.title;
+      document.getElementById("actDay").value = String(item.day);
+      document.getElementById("actTime").value = item.time;
+      document.getElementById("actCategory").value = item.category;
+      document.getElementById("actCost").value = String(item.cost || 0);
+      document.getElementById("actNote").value = item.note || "";
+      openModal("activityModal");
       return;
     }
     const del = e.target.closest("[data-del-act]");
@@ -1081,14 +1123,65 @@ function bindEvents() {
     }
   });
 
-  // Modals open/close
+  // New trip modal
   document.getElementById("newTripBtn").addEventListener("click", () => {
+    document.getElementById("tripModalTitle").textContent = "Nova viagem";
+    document.getElementById("tripSubmitBtn").textContent = "Criar viagem";
+    document.getElementById("tripEditId").value = "";
+    document.getElementById("tripDest").value = "";
+    document.getElementById("tripSub").value = "";
     document.getElementById("tripStart").value = addDaysISO(14);
     document.getElementById("tripEnd").value = addDaysISO(17);
+    document.getElementById("tripBudget").value = "3500";
+    document.getElementById("tripScene").value = "coast";
+    document.getElementById("tripMembers").value = "Saulo, Nathiely";
+    document.getElementById("tripMembersField").hidden = false;
+    document.getElementById("deleteTripBtn").hidden = true;
     openModal("tripModal");
   });
 
+  // Edit active trip modal
+  document.getElementById("editTripBtn").addEventListener("click", () => {
+    const trip = getActiveTrip();
+    document.getElementById("tripModalTitle").textContent = "Editar viagem";
+    document.getElementById("tripSubmitBtn").textContent = "Salvar alterações";
+    document.getElementById("tripEditId").value = trip.id;
+    document.getElementById("tripDest").value = trip.destination;
+    document.getElementById("tripSub").value = trip.subtitle || "";
+    document.getElementById("tripStart").value = trip.startDate;
+    document.getElementById("tripEnd").value = trip.endDate;
+    document.getElementById("tripBudget").value = String(trip.budget || 2000);
+    document.getElementById("tripScene").value = trip.scene || "coast";
+    document.getElementById("tripMembers").value = trip.members.join(", ");
+    document.getElementById("tripMembersField").hidden = true;
+    document.getElementById("deleteTripBtn").hidden = state.trips.length <= 1;
+    openModal("tripModal");
+  });
+
+  document.getElementById("deleteTripBtn").addEventListener("click", () => {
+    const editId = document.getElementById("tripEditId").value;
+    if (!editId || state.trips.length <= 1) return;
+    const trip = state.trips.find((t) => t.id === editId);
+    state.trips = state.trips.filter((t) => t.id !== editId);
+    state.activeTripId = state.trips[0].id;
+    state.activeDay = 1;
+    closeAllModals();
+    saveState();
+    render();
+    showToast(`Viagem "${trip?.destination || ""}" removida.`);
+  });
+
+  // New activity modal
   document.getElementById("addActivityBtn").addEventListener("click", () => {
+    document.getElementById("actModalTitle").textContent = "Adicionar parada ao roteiro";
+    document.getElementById("actSubmitBtn").textContent = "Salvar parada";
+    document.getElementById("actEditId").value = "";
+    document.getElementById("actTitle").value = "";
+    document.getElementById("actDay").value = String(state.activeDay);
+    document.getElementById("actTime").value = "10:00";
+    document.getElementById("actCategory").value = "Passeio";
+    document.getElementById("actCost").value = "0";
+    document.getElementById("actNote").value = "";
     openModal("activityModal");
   });
 
@@ -1119,18 +1212,38 @@ function bindEvents() {
     if (e.key === "Escape") closeAllModals();
   });
 
-  // Create new trip
+  // Save new or edited trip
   document.getElementById("newTripForm").addEventListener("submit", (e) => {
     e.preventDefault();
+    const editId = document.getElementById("tripEditId").value;
     const destination = document.getElementById("tripDest").value.trim();
     const startDate = document.getElementById("tripStart").value;
     const endDate = document.getElementById("tripEnd").value;
+    if (!destination) return;
+
+    if (editId) {
+      const existing = state.trips.find((t) => t.id === editId);
+      if (existing) {
+        existing.destination = destination;
+        existing.subtitle = document.getElementById("tripSub").value.trim();
+        existing.startDate = startDate;
+        existing.endDate = endDate >= startDate ? endDate : startDate;
+        existing.budget = Number(document.getElementById("tripBudget").value || 2000);
+        existing.scene = document.getElementById("tripScene").value;
+        closeAllModals();
+        saveState();
+        render();
+        showToast("Viagem atualizada!");
+      }
+      return;
+    }
+
     const members = document
       .getElementById("tripMembers")
       .value.split(",")
       .map((s) => s.trim())
       .filter(Boolean);
-    if (!destination || members.length === 0) return;
+    if (members.length === 0) return;
 
     const trip = {
       id: uid("trip"),
@@ -1152,37 +1265,48 @@ function bindEvents() {
     state.activeTripId = trip.id;
     state.activeDay = 1;
     state.activeTraveler = members[0];
-    e.target.reset();
     closeAllModals();
     saveState();
     render();
     showToast(`Viagem para ${destination} criada!`);
   });
 
-  // Add itinerary activity
+  // Save new or edited activity
   document.getElementById("activityForm").addEventListener("submit", (e) => {
     e.preventDefault();
     const trip = getActiveTrip();
+    const editId = document.getElementById("actEditId").value;
     const title = document.getElementById("actTitle").value.trim();
     if (!title) return;
     const day = Number(document.getElementById("actDay").value || 1);
-    trip.itinerary.push({
-      id: uid("act"),
+
+    const fields = {
       day,
       time: document.getElementById("actTime").value || "10:00",
       title,
       category: document.getElementById("actCategory").value,
       cost: Number(document.getElementById("actCost").value || 0),
       note: document.getElementById("actNote").value.trim(),
-      author: state.activeTraveler,
-      done: false,
-    });
+    };
+
+    if (editId) {
+      const existing = trip.itinerary.find((a) => a.id === editId);
+      if (existing) Object.assign(existing, fields);
+      showToast("Parada atualizada!");
+    } else {
+      trip.itinerary.push({
+        id: uid("act"),
+        ...fields,
+        author: state.activeTraveler,
+        done: false,
+      });
+      showToast("Parada salva no roteiro!");
+    }
+
     state.activeDay = day;
-    e.target.reset();
     closeAllModals();
     saveState();
     render();
-    showToast("Parada salva no roteiro!");
   });
 
   // Group management
@@ -1215,16 +1339,8 @@ function bindEvents() {
   });
 
   // Share / Export / Import
-  document.getElementById("copyShareLinkBtn").addEventListener("click", async () => {
-    const input = document.getElementById("shareLinkInput");
-    try {
-      await navigator.clipboard.writeText(input.value);
-      showToast("Link copiado! Agora é só mandar no WhatsApp.");
-    } catch {
-      input.select();
-      document.execCommand("copy");
-      showToast("Link copiado!");
-    }
+  document.getElementById("copyShareLinkBtn").addEventListener("click", () => {
+    copyText(document.getElementById("shareLinkInput").value, "Link copiado! Agora é só mandar no WhatsApp.");
   });
 
   document.getElementById("exportJsonBtn").addEventListener("click", () => {
@@ -1242,14 +1358,17 @@ function bindEvents() {
   document.getElementById("importJsonInput").addEventListener("change", (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (file.size > MAX_IMPORT_CHARS) {
+      showToast("Arquivo muito grande (limite de 100 KB).");
+      e.target.value = "";
+      return;
+    }
     const reader = new FileReader();
     reader.onload = () => {
       try {
         const parsed = JSON.parse(String(reader.result));
-        if (!parsed?.destination || !Array.isArray(parsed.members)) {
-          throw new Error("Invalid file");
-        }
-        const imported = { ...parsed, id: uid("trip") };
+        const imported = sanitizeImportedTrip(parsed);
+        imported.id = uid("trip");
         state.trips.unshift(imported);
         state.activeTripId = imported.id;
         state.activeDay = 1;

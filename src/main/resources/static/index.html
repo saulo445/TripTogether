@@ -1,141 +1,23 @@
 <!DOCTYPE html>
-<html lang="pt-BR" data-theme="dark" data-scene="coast">
+<html lang="pt-BR" data-theme="light" data-scene="coast">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>TripTogether · Planeje viagens juntos</title>
   <meta name="description" content="Planejador colaborativo de viagens com roteiro por dia, votação de ideias, divisão de orçamento e checklist compartilhado.">
-  <meta name="theme-color" content="#061712">
+  <meta name="theme-color" content="#059669">
   <meta property="og:type" content="website">
   <meta property="og:title" content="TripTogether · Planeje viagens juntos">
   <meta property="og:description" content="Roteiro por dia, votação de ideias, divisão de custos e checklist compartilhado em uma interface Liquid Glass.">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/svg+xml" href="./img/icon.svg">
+  <link rel="manifest" href="./manifest.json">
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
-  <!-- Dynamic atmospheric emerald forest & mountain landscape backdrop -->
+  <!-- Real sunlit botanical photography backdrop -->
   <div class="ambient-canvas" aria-hidden="true">
-    <svg class="landscape-svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" focusable="false">
-      <defs>
-        <linearGradient id="skyGrad" x1="0%" y1="0%" x2="20%" y2="100%">
-          <stop offset="0%" stop-color="var(--sky-top)"/>
-          <stop offset="48%" stop-color="var(--sky-mid)"/>
-          <stop offset="100%" stop-color="var(--sky-low)"/>
-        </linearGradient>
-
-        <radialGradient id="sunGlow" cx="68%" cy="28%" r="48%">
-          <stop offset="0%" stop-color="var(--sun-core)" stop-opacity="0.46"/>
-          <stop offset="38%" stop-color="var(--sun-mid)" stop-opacity="0.18"/>
-          <stop offset="100%" stop-color="var(--sun-mid)" stop-opacity="0"/>
-        </radialGradient>
-
-        <linearGradient id="lightBeam" x1="72%" y1="8%" x2="36%" y2="85%">
-          <stop offset="0%" stop-color="var(--beam-color)" stop-opacity="0.22"/>
-          <stop offset="55%" stop-color="var(--beam-color)" stop-opacity="0.06"/>
-          <stop offset="100%" stop-color="var(--beam-color)" stop-opacity="0"/>
-        </linearGradient>
-
-        <linearGradient id="mistVeil" x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stop-color="var(--mist-color)" stop-opacity="0"/>
-          <stop offset="50%" stop-color="var(--mist-color)" stop-opacity="0.32"/>
-          <stop offset="100%" stop-color="var(--mist-color)" stop-opacity="0"/>
-        </linearGradient>
-
-        <linearGradient id="ridgeFar" x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stop-color="var(--mtn-far-top)"/>
-          <stop offset="100%" stop-color="var(--mtn-far-bot)"/>
-        </linearGradient>
-
-        <linearGradient id="ridgeMid" x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stop-color="var(--mtn-mid-top)"/>
-          <stop offset="100%" stop-color="var(--mtn-mid-bot)"/>
-        </linearGradient>
-
-        <linearGradient id="ridgeNear" x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stop-color="var(--mtn-near-top)"/>
-          <stop offset="100%" stop-color="var(--mtn-near-bot)"/>
-        </linearGradient>
-
-        <linearGradient id="lakeReflect" x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stop-color="var(--sun-core)" stop-opacity="0.16"/>
-          <stop offset="100%" stop-color="var(--mtn-near-bot)" stop-opacity="0.5"/>
-        </linearGradient>
-
-        <!-- Reusable organic pine / evergreen tree silhouettes -->
-        <g id="pineTall">
-          <path d="M0,-120 C2,-98 9,-86 15,-76 C10,-77 6,-78 5,-77 C11,-62 19,-51 25,-42 C18,-44 12,-45 9,-44 C17,-26 26,-12 34,0 L-34,0 C-26,-12 -17,-26 -9,-44 C-12,-45 -18,-44 -25,-42 C-19,-51 -11,-62 -5,-77 C-6,-78 -10,-77 -15,-76 C-9,-86 -2,-98 0,-120 Z"/>
-        </g>
-        <g id="pineSlim">
-          <path d="M0,-145 C2,-115 7,-96 12,-84 C8,-85 5,-85 4,-84 C9,-65 15,-48 20,-36 C14,-38 9,-39 7,-38 C13,-20 20,-8 25,0 L-25,0 C-20,-8 -13,-20 -7,-38 C-9,-39 -14,-38 -20,-36 C-15,-48 -9,-65 -4,-84 C-5,-85 -8,-85 -12,-84 C-7,-96 -2,-115 0,-145 Z"/>
-        </g>
-        <g id="araucaria">
-          <path d="M-3,0 L-2,-92 C-18,-92 -34,-98 -44,-108 C-28,-108 -14,-105 -3,-102 L-2,-112 C-14,-114 -26,-120 -34,-128 C-20,-127 -9,-124 0,-122 C9,-124 20,-127 34,-128 C26,-120 14,-114 2,-112 L3,-102 C14,-105 28,-108 44,-108 C34,-98 18,-92 2,-92 L3,0 Z"/>
-        </g>
-      </defs>
-
-      <!-- Sky & sunlit haze -->
-      <rect width="1600" height="900" fill="url(#skyGrad)"/>
-      <rect width="1600" height="900" fill="url(#sunGlow)"/>
-      <polygon points="940,0 1380,0 760,900 440,900" fill="url(#lightBeam)"/>
-      <polygon points="1180,0 1520,0 1080,900 840,900" fill="url(#lightBeam)" opacity="0.65"/>
-
-      <!-- Far misty mountain range -->
-      <path d="M0,455 C140,390 260,340 410,368 C560,396 670,310 835,296 C990,282 1125,355 1275,326 C1410,300 1515,342 1600,375 L1600,900 L0,900 Z" fill="url(#ridgeFar)"/>
-
-      <!-- Soft valley mist band 1 -->
-      <rect x="0" y="340" width="1600" height="220" fill="url(#mistVeil)"/>
-
-      <!-- Mid forested mountain range -->
-      <path d="M0,545 C175,470 330,450 515,505 C690,556 855,445 1045,428 C1225,412 1380,475 1600,445 L1600,900 L0,900 Z" fill="url(#ridgeMid)"/>
-
-      <!-- Mid-distance subtle tree crest -->
-      <g fill="var(--mtn-mid-top)" opacity="0.88">
-        <use href="#pineTall" transform="translate(85,522) scale(0.72)"/>
-        <use href="#pineSlim" transform="translate(132,506) scale(0.66)"/>
-        <use href="#pineTall" transform="translate(190,492) scale(0.62)"/>
-        <use href="#araucaria" transform="translate(268,480) scale(0.68)"/>
-        <use href="#pineSlim" transform="translate(328,478) scale(0.58)"/>
-        <use href="#pineTall" transform="translate(960,442) scale(0.64)"/>
-        <use href="#araucaria" transform="translate(1038,434) scale(0.74)"/>
-        <use href="#pineSlim" transform="translate(1110,438) scale(0.62)"/>
-        <use href="#pineTall" transform="translate(1182,448) scale(0.66)"/>
-        <use href="#pineSlim" transform="translate(1430,466) scale(0.68)"/>
-        <use href="#pineTall" transform="translate(1505,456) scale(0.75)"/>
-      </g>
-
-      <!-- Subtle calm emerald lake sheen in the valley -->
-      <ellipse cx="780" cy="645" rx="520" ry="52" fill="url(#lakeReflect)"/>
-
-      <!-- Soft valley mist band 2 -->
-      <rect x="0" y="510" width="1600" height="210" fill="url(#mistVeil)" opacity="0.85"/>
-
-      <!-- Near lush green hills -->
-      <path d="M0,645 C210,585 415,630 620,692 C835,755 1060,690 1285,622 C1425,580 1520,592 1600,618 L1600,900 L0,900 Z" fill="url(#ridgeNear)"/>
-
-      <!-- Foreground silhouetted trees framing left & right edges elegantly -->
-      <g fill="var(--forest-fg)">
-        <!-- Left grove -->
-        <use href="#pineSlim" transform="translate(38,760) scale(1.65)"/>
-        <use href="#pineTall" transform="translate(115,795) scale(1.42)"/>
-        <use href="#araucaria" transform="translate(205,745) scale(1.18)"/>
-        <use href="#pineSlim" transform="translate(278,815) scale(1.22)"/>
-        <use href="#pineTall" transform="translate(352,835) scale(0.95)"/>
-        <!-- Right grove -->
-        <use href="#pineTall" transform="translate(1245,835) scale(1.02)"/>
-        <use href="#araucaria" transform="translate(1330,775) scale(1.28)"/>
-        <use href="#pineSlim" transform="translate(1412,795) scale(1.45)"/>
-        <use href="#pineTall" transform="translate(1495,775) scale(1.58)"/>
-        <use href="#pineSlim" transform="translate(1568,750) scale(1.75)"/>
-      </g>
-
-      <!-- Soft dark base anchor -->
-      <path d="M0,785 C340,745 640,835 980,800 C1240,774 1430,748 1600,770 L1600,900 L0,900 Z" fill="var(--forest-deep)"/>
-    </svg>
-    <div class="orb orb-1"></div>
-    <div class="orb orb-2"></div>
-    <div class="grain"></div>
+    <div class="photo-backdrop"></div>
+    <div class="photo-veil"></div>
   </div>
 
   <!-- SVG icon sprite -->
@@ -156,6 +38,8 @@
     <symbol id="ic-arrow-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
     <symbol id="ic-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></symbol>
     <symbol id="ic-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+    <symbol id="ic-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
+    <symbol id="ic-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
   </svg>
 
   <div class="app-shell">
@@ -169,7 +53,7 @@
             <small>Planejamento em grupo</small>
           </div>
         </div>
-        <button id="themeToggle" class="icon-btn" type="button" aria-label="Alternar vidro claro e escuro" title="Alternar vidro claro/escuro">
+        <button id="themeToggle" class="icon-btn" type="button" aria-label="Alternar modo claro e escuro" title="Alternar modo claro/escuro">
           <svg class="ic ic-sun"><use href="#ic-sun"/></svg>
           <svg class="ic ic-moon"><use href="#ic-moon"/></svg>
         </button>
@@ -188,7 +72,7 @@
       <div class="sidebar-foot">
         <button id="apiStatusBtn" class="status-pill" type="button" title="Status da sincronização com Spring Boot">
           <span class="dot" id="apiDot"></span>
-          <span id="apiLabel">Verificando API...</span>
+          <span id="apiLabel">Salvo no navegador</span>
         </button>
       </div>
     </aside>
@@ -209,6 +93,10 @@
           </div>
 
           <div class="hero-actions">
+            <button id="editTripBtn" class="pill-btn" type="button">
+              <svg class="ic"><use href="#ic-edit"/></svg>
+              Editar
+            </button>
             <button id="shareTripBtn" class="pill-btn" type="button">
               <svg class="ic"><use href="#ic-share"/></svg>
               Compartilhar
@@ -273,10 +161,16 @@
       <section id="panel-itinerary" class="tab-panel active" role="tabpanel">
         <div class="panel-toolbar">
           <div id="dayPills" class="day-pills"></div>
-          <button id="addActivityBtn" class="pill-btn primary" type="button">
-            <svg class="ic"><use href="#ic-plus"/></svg>
-            Adicionar parada
-          </button>
+          <div class="toolbar-actions">
+            <button id="copyWhatsAppBtn" class="pill-btn" type="button" title="Copiar resumo do dia para colar no WhatsApp">
+              <svg class="ic"><use href="#ic-copy"/></svg>
+              Resumo WhatsApp
+            </button>
+            <button id="addActivityBtn" class="pill-btn primary" type="button">
+              <svg class="ic"><use href="#ic-plus"/></svg>
+              Adicionar parada
+            </button>
+          </div>
         </div>
         <div id="itineraryList" class="glass-stack"></div>
       </section>
@@ -386,7 +280,7 @@
     </main>
   </div>
 
-  <!-- MODAL: NOVA VIAGEM -->
+  <!-- MODAL: CRIAR / EDITAR VIAGEM -->
   <div id="tripModal" class="modal-backdrop" hidden>
     <div class="glass-panel modal-card" role="dialog" aria-modal="true" aria-labelledby="tripModalTitle">
       <div class="modal-head">
@@ -394,6 +288,7 @@
         <button class="icon-btn" data-close-modal type="button" aria-label="Fechar"><svg class="ic"><use href="#ic-close"/></svg></button>
       </div>
       <form id="newTripForm" class="form-stack">
+        <input id="tripEditId" type="hidden" value="">
         <label class="field">
           <span>Destino</span>
           <input id="tripDest" class="glass-input" type="text" placeholder="Ex: Gramado, Maceió, Lisboa..." required maxlength="60">
@@ -418,28 +313,34 @@
             <input id="tripBudget" class="glass-input" type="number" min="100" step="50" value="3500" required>
           </label>
           <label class="field">
-            <span>Atmosfera de vidro</span>
+            <span>Tom de verde</span>
             <select id="tripScene" class="glass-select">
-              <option value="coast">Costa Esmeralda · Verde & Mar</option>
-              <option value="forest">Serra Verde · Pinheiros & Neblina</option>
-              <option value="sunset">Vale Dourado · Verde & Pôr do Sol</option>
-              <option value="aurora">Floresta Noturna · Jade & Aurora</option>
+              <option value="coast">Folhagem Fresca · Esmeralda</option>
+              <option value="forest">Jardim Botânico · Verde Folha</option>
+              <option value="sunset">Luz da Manhã · Verde & Sol</option>
+              <option value="aurora">Brisa de Jade · Verde & Água</option>
             </select>
           </label>
         </div>
-        <label class="field">
+        <label class="field" id="tripMembersField">
           <span>Participantes (separados por vírgula)</span>
           <input id="tripMembers" class="glass-input" type="text" value="Saulo, Nathiely" required>
         </label>
-        <div class="modal-actions">
-          <button class="pill-btn" data-close-modal type="button">Cancelar</button>
-          <button class="pill-btn primary" type="submit">Criar viagem</button>
+        <div class="modal-actions between">
+          <button id="deleteTripBtn" class="pill-btn danger" type="button" hidden>
+            <svg class="ic"><use href="#ic-trash"/></svg>
+            Excluir viagem
+          </button>
+          <div class="inline-row">
+            <button class="pill-btn" data-close-modal type="button">Cancelar</button>
+            <button id="tripSubmitBtn" class="pill-btn primary" type="submit">Criar viagem</button>
+          </div>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- MODAL: NOVA PARADA NO ROTEIRO -->
+  <!-- MODAL: CRIAR / EDITAR PARADA NO ROTEIRO -->
   <div id="activityModal" class="modal-backdrop" hidden>
     <div class="glass-panel modal-card" role="dialog" aria-modal="true" aria-labelledby="actModalTitle">
       <div class="modal-head">
@@ -447,6 +348,7 @@
         <button class="icon-btn" data-close-modal type="button" aria-label="Fechar"><svg class="ic"><use href="#ic-close"/></svg></button>
       </div>
       <form id="activityForm" class="form-stack">
+        <input id="actEditId" type="hidden" value="">
         <label class="field">
           <span>O que vamos fazer?</span>
           <input id="actTitle" class="glass-input" type="text" placeholder="Ex: Pôr do sol na Lagoa da Conceição" required maxlength="90">
@@ -482,7 +384,7 @@
         </label>
         <div class="modal-actions">
           <button class="pill-btn" data-close-modal type="button">Cancelar</button>
-          <button class="pill-btn primary" type="submit">Salvar parada</button>
+          <button id="actSubmitBtn" class="pill-btn primary" type="submit">Salvar parada</button>
         </div>
       </form>
     </div>
@@ -510,7 +412,7 @@
         <h2 id="shareModalTitle">Compartilhar viagem</h2>
         <button class="icon-btn" data-close-modal type="button" aria-label="Fechar"><svg class="ic"><use href="#ic-close"/></svg></button>
       </div>
-      <p class="modal-desc">Envie o link direto no WhatsApp — quem abrir carrega o roteiro, votações, orçamento e checklist instantaneamente, sem precisar de login.</p>
+      <p class="modal-desc">Envie o link direto no WhatsApp — quem abrir carrega o roteiro, votações, orçamento e checklist instantaneamente. Evite colocar senhas ou dados bancários no roteiro.</p>
       <div class="inline-row">
         <input id="shareLinkInput" class="glass-input mono" type="text" readonly>
         <button id="copyShareLinkBtn" class="pill-btn primary" type="button">

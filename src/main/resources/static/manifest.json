@@ -1,0 +1,17 @@
+{
+  "name": "TripTogether",
+  "short_name": "TripTogether",
+  "description": "Planeje viagens juntos com roteiro por dia, votação, orçamento e checklist.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#e6f4ec",
+  "theme_color": "#059669",
+  "icons": [
+    {
+      "src": "./img/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
