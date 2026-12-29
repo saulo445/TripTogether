@@ -877,11 +877,35 @@ function render() {
   renderChecklist(trip);
 }
 
+const dropdownRegistry = new Map();
+
+function positionDropdownMenu(trigger, menu) {
+  if (menu.parentElement !== document.body) {
+    document.body.appendChild(menu);
+  }
+  const rect = trigger.getBoundingClientRect();
+  menu.style.minWidth = `${Math.round(rect.width)}px`;
+  menu.hidden = false;
+
+  const menuRect = menu.getBoundingClientRect();
+  const gap = 8;
+  const spaceBelow = window.innerHeight - rect.bottom - gap;
+  const openAbove = spaceBelow < Math.min(menuRect.height, 220) && rect.top > spaceBelow;
+
+  const top = openAbove
+    ? Math.max(12, rect.top - menuRect.height - gap)
+    : Math.min(window.innerHeight - menuRect.height - 12, rect.bottom + gap);
+  const left = Math.max(12, Math.min(rect.left, window.innerWidth - menuRect.width - 12));
+
+  menu.style.top = `${Math.round(top)}px`;
+  menu.style.left = `${Math.round(left)}px`;
+}
+
 function closeAllDropdowns(except = null) {
   document.querySelectorAll(".glass-dropdown").forEach((dd) => {
     if (dd === except) return;
     const trigger = dd.querySelector(".dropdown-trigger");
-    const menu = dd.querySelector(".dropdown-menu");
+    const menu = dropdownRegistry.get(dd) || dd.querySelector(".dropdown-menu");
     if (trigger) trigger.setAttribute("aria-expanded", "false");
     if (menu) menu.hidden = true;
   });
@@ -939,13 +963,18 @@ function initCustomSelects() {
 
     select.parentNode.insertBefore(wrapper, select);
     wrapper.appendChild(trigger);
-    wrapper.appendChild(menu);
+    document.body.appendChild(menu);
+    dropdownRegistry.set(wrapper, menu);
 
     trigger.addEventListener("click", (e) => {
       e.stopPropagation();
       const willOpen = menu.hidden;
       closeAllDropdowns(wrapper);
-      menu.hidden = !willOpen;
+      if (willOpen) {
+        positionDropdownMenu(trigger, menu);
+      } else {
+        menu.hidden = true;
+      }
       trigger.setAttribute("aria-expanded", String(willOpen));
     });
 
@@ -965,7 +994,8 @@ function syncCustomSelect(select) {
   const wrapper = document.querySelector(`.glass-dropdown[data-for-select="${select.id}"]`);
   if (!wrapper) return;
   const label = wrapper.querySelector(".dd-label");
-  const menu = wrapper.querySelector(".dropdown-menu");
+  const menu = dropdownRegistry.get(wrapper) || wrapper.querySelector(".dropdown-menu");
+  if (!menu) return;
   const opts = [...select.options];
   const current = opts.find((o) => o.value === select.value) || opts[0];
   label.textContent = current ? current.textContent : "";
@@ -1044,6 +1074,13 @@ function bindEvents() {
     render();
   });
 
+  const travelerDd = document.getElementById("travelerDropdown");
+  const travelerMenu = document.getElementById("travelerMenu");
+  if (travelerDd && travelerMenu) {
+    document.body.appendChild(travelerMenu);
+    dropdownRegistry.set(travelerDd, travelerMenu);
+  }
+
   document.getElementById("travelerTrigger").addEventListener("click", (e) => {
     e.stopPropagation();
     const dd = document.getElementById("travelerDropdown");
@@ -1051,7 +1088,11 @@ function bindEvents() {
     const trigger = document.getElementById("travelerTrigger");
     const willOpen = menu.hidden;
     closeAllDropdowns(dd);
-    menu.hidden = !willOpen;
+    if (willOpen) {
+      positionDropdownMenu(trigger, menu);
+    } else {
+      menu.hidden = true;
+    }
     trigger.setAttribute("aria-expanded", String(willOpen));
   });
 
@@ -1065,8 +1106,15 @@ function bindEvents() {
   });
 
   document.addEventListener("click", (e) => {
-    if (!e.target.closest(".glass-dropdown")) closeAllDropdowns();
+    if (!e.target.closest(".glass-dropdown") && !e.target.closest(".dropdown-menu")) {
+      closeAllDropdowns();
+    }
   });
+  window.addEventListener("scroll", (e) => {
+    if (e.target && e.target.closest && e.target.closest(".dropdown-menu")) return;
+    closeAllDropdowns();
+  }, true);
+  window.addEventListener("resize", () => closeAllDropdowns());
 
   document.getElementById("activeTraveler").addEventListener("change", (e) => {
     state.activeTraveler = e.target.value;
